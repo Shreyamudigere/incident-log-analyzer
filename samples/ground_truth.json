@@ -1,0 +1,136 @@
+{
+  "scenarios": [
+    {
+      "id": "db_pool_exhaustion",
+      "title": "Database Connection Pool Exhaustion",
+      "service": "order-api",
+      "file": "01_db_connection_pool_exhaustion.log",
+      "description": "SQLAlchemy QueuePool exhaustion caused by unclosed transactions in order_sync.py, starving incoming API requests.",
+      "ground_truth": {
+        "affected_service": "order-api",
+        "expected_severity": "CRITICAL",
+        "root_cause_summary": "Database connection pool exhaustion caused by unclosed transactions in order_sync.py holding connections indefinitely",
+        "required_keywords": [
+          "pool",
+          "exhaust",
+          "connection",
+          "unclosed",
+          "transaction",
+          "queuepool",
+          "timeout"
+        ],
+        "expected_timeline_milestones": [
+          "checkout wait",
+          "QueuePool",
+          "unclosed transaction",
+          "healthcheck"
+        ]
+      }
+    },
+    {
+      "id": "slow_db_queries_deploy",
+      "title": "Slow Database Queries After Deployment",
+      "service": "catalog-api",
+      "file": "02_slow_db_queries_after_deploy.log",
+      "description": "Release v2.14.0 introduced an unindexed query performing full sequential scans on 1.84M rows, triggering statement timeouts and 504s.",
+      "ground_truth": {
+        "affected_service": "catalog-api",
+        "expected_severity": "CRITICAL",
+        "root_cause_summary": "Rollout v2.14.0 introduced queries performing sequential scans on products table without an index on (category_slug, archived, updated_at), causing CPU saturation and statement timeouts",
+        "required_keywords": [
+          "index",
+          "sequential scan",
+          "slow",
+          "v2.14.0",
+          "rollout",
+          "timeout",
+          "query"
+        ],
+        "expected_timeline_milestones": [
+          "v2.14.0",
+          "sequential scan",
+          "statement timeout",
+          "504"
+        ]
+      }
+    },
+    {
+      "id": "nginx_upstream_failure",
+      "title": "Nginx Upstream Connection Failure",
+      "service": "nginx",
+      "file": "03_nginx_upstream_failure.log",
+      "description": "Checkout backend worker was OOMKilled (exit 137), causing Nginx connection refused (111) and 502 Bad Gateway responses.",
+      "ground_truth": {
+        "affected_service": "checkout-backend",
+        "expected_severity": "CRITICAL",
+        "root_cause_summary": "Upstream checkout-backend process was terminated by kernel OOM killer, causing Nginx connection refused errors and 502 Bad Gateway responses",
+        "required_keywords": [
+          "oom",
+          "memory",
+          "killed",
+          "upstream",
+          "connection refused",
+          "502"
+        ],
+        "expected_timeline_milestones": [
+          "memory",
+          "out of memory",
+          "connection refused",
+          "502"
+        ]
+      }
+    },
+    {
+      "id": "python_app_exception",
+      "title": "Python Application Exception",
+      "service": "billing-worker",
+      "file": "04_python_application_exception.log",
+      "description": "Upstream webhook schema update removed/renamed 'amount_due', triggering repeated KeyError tracebacks and DLQ buildup.",
+      "ground_truth": {
+        "affected_service": "billing-worker",
+        "expected_severity": "CRITICAL",
+        "root_cause_summary": "Upstream webhook schema update changed payload structure so 'amount_due' is missing, causing unhandled KeyError exceptions in normalizer.py",
+        "required_keywords": [
+          "keyerror",
+          "amount_due",
+          "schema",
+          "webhook",
+          "normalizer"
+        ],
+        "expected_timeline_milestones": [
+          "schema",
+          "keyerror",
+          "retry",
+          "dead-letter"
+        ]
+      }
+    },
+    {
+      "id": "network_api_failures",
+      "title": "Network Interruption Causing API Failures",
+      "service": "payment-gateway",
+      "file": "05_network_api_failures.log",
+      "description": "Egress packet loss and CoreDNS lookup timeouts caused TLS/DNS failures to external APIs and tripped circuit breakers (HTTP 503).",
+      "ground_truth": {
+        "affected_service": "payment-gateway",
+        "expected_severity": "CRITICAL",
+        "root_cause_summary": "Network egress packet loss and DNS resolution timeouts (CoreDNS/gaierror) disrupted outbound API calls, tripping circuit breakers to HTTP 503",
+        "required_keywords": [
+          "dns",
+          "network",
+          "packet loss",
+          "timeout",
+          "circuit breaker",
+          "503",
+          "gaierror"
+        ],
+        "expected_timeline_milestones": [
+          "dns",
+          "gaierror",
+          "packet loss",
+          "circuit breaker"
+        ]
+      }
+    }
+  ]
+}
